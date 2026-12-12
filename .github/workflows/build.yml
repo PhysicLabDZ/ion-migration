@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: windows-latest
@@ -57,3 +60,14 @@ jobs:
           name: IonMigration-exe
           path: dist/IonMigration.exe
           if-no-files-found: error
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ github.run_number }}" dist/IonMigration.exe \
+            --title "IonMigration v${{ github.run_number }}" \
+            --notes "تجربة هجرة الشوارد - PhysicLabDZ" \
+            --target "${{ github.sha }}"
+            
