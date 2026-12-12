@@ -1,0 +1,59 @@
+name: Build EXE
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Prepare app files
+        shell: bash
+        run: |
+          cat > package.json <<'JSON'
+          {
+            "name": "ion-migration",
+            "version": "1.0.0",
+            "description": "Ion migration simulation",
+            "author": "PhysicLabDZ",
+            "main": "main.js",
+            "build": {
+              "appId": "com.physiclab.ionmigration",
+              "productName": "IonMigration",
+              "files": ["index.html", "main.js"],
+              "win": { "target": "portable" },
+              "portable": { "artifactName": "IonMigration.exe" }
+            }
+          }
+          JSON
+          cat > main.js <<'JS'
+          const { app, BrowserWindow, Menu } = require('electron');
+          app.whenReady().then(() => {
+            Menu.setApplicationMenu(null);
+            const win = new BrowserWindow({ width: 1280, height: 750, show: false, backgroundColor: '#d9dadb' });
+            win.maximize();
+            win.show();
+            win.loadFile('index.html');
+          });
+          app.on('window-all-closed', () => app.quit());
+          JS
+
+      - name: Install
+        run: npm install --save-dev electron@38 electron-builder@26
+
+      - name: Build
+        run: npx electron-builder --win portable --publish never
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: IonMigration-exe
+          path: dist/IonMigration.exe
+          if-no-files-found: error
